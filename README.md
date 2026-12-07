@@ -38,7 +38,15 @@ Or in Xcode:
 
 ## Quick Start
 
-### Initialize the Client
+Set `apiURL` to `https://api.erghi.ai`. The WebSocket address is derived from it
+(`wss://api.erghi.ai`) unless you pass `wsURL`.
+
+### As your workspace, with an API key
+
+For server-side code, scripts, and internal tools on a machine you control. Create a key in the
+Erghi dashboard under **Deploy → Agent API keys** with only the scopes it needs, and pass its client
+ID and secret. The client exchanges them for an access token at `POST /api/v1/auth/token` on the
+first request and reuses it. API keys are on the Growth and Enterprise plans.
 
 ```swift
 import ErghiSDK
@@ -46,10 +54,38 @@ import ErghiSDK
 let client = ErghiClient(
     config: ErghiConfig(
         apiURL: URL(string: "https://api.erghi.ai")!,
-        debug: true
+        clientId: ProcessInfo.processInfo.environment["ERGHI_CLIENT_ID"],
+        clientSecret: ProcessInfo.processInfo.environment["ERGHI_CLIENT_SECRET"]
     )
 )
+
+let summary = try await client.insights.summary()
+let labels = try await client.inbox.listLabels()
 ```
+
+### As a teammate
+
+For an app your team uses. Sign in with the teammate's Erghi email and password, or pass an access
+token you already have. The token carries that person's role and permissions.
+
+```swift
+let client = ErghiClient(
+    config: ErghiConfig(apiURL: URL(string: "https://api.erghi.ai")!)
+)
+
+try await client.auth.login(
+    LoginRequest(email: "teammate@example.com", password: "...")
+)
+
+// or, with a token you already have:
+client.auth.setTokens(accessToken: accessToken, refreshToken: nil)
+```
+
+Never put a client secret or a teammate's password in an app that you ship to customers.
+
+The `apiKey` option is not used for authentication: it is sent as an `X-API-Key` header that the
+platform ignores, and if set it replaces your access token on the WebSocket. Use a client ID and
+secret, or an access token.
 
 ### Authentication
 
