@@ -56,6 +56,7 @@ public class ErghiClient {
         self.auth = AuthResource(config: config, session: session)
 
         interceptor.auth = auth
+        auth.onLogout = { [weak self] in self?.chat.clearAllVisitorTokens() }
     }
 
     /// Connect to the real-time hub for real-time updates.

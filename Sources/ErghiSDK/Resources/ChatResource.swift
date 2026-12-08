@@ -11,6 +11,11 @@ import Alamofire
 ///   `chat:write`): reads, replies and closes go to `/api/v1/agent/conversations`, the surface
 ///   open to workspace API keys. A signed-in teammate (access token) uses `/api/conversations`.
 ///
+/// Client credentials take precedence over teammate tokens and visitor tokens for conversation
+/// calls: a client built with `clientId` and `clientSecret` always uses the agent endpoints.
+/// Chat needs those credentials (or a visitor token / teammate token); the legacy `apiKey` is not
+/// accepted by the platform for chat.
+///
 /// The workspace always comes from the credential, never from a parameter.
 public class ChatResource {
     private static let visitorTokenHeader = "X-Visitor-Token"
@@ -49,6 +54,13 @@ public class ChatResource {
     public func clearVisitorToken(for conversationId: String) {
         tokenLock.lock(); defer { tokenLock.unlock() }
         visitorTokens[conversationId] = nil
+    }
+
+    /// Forget every stored visitor token. `auth.logout()` calls this; closing a conversation does
+    /// not, so the visitor can still read it afterwards.
+    public func clearAllVisitorTokens() {
+        tokenLock.lock(); defer { tokenLock.unlock() }
+        visitorTokens.removeAll()
     }
 
     // MARK: - Conversations
@@ -199,10 +211,11 @@ public class ChatResource {
         usesClientCredentials ? Self.agentBase : Self.userBase
     }
 
-    /// A client holding a visitor token for this conversation is acting as that visitor, even if
-    /// it also has client credentials; otherwise credentials select the API-key surface.
+    /// Client credentials always select the API-key surface: the request then carries the M2M
+    /// bearer, which the visitor surface would treat as a (non-user) teammate and refuse, so a
+    /// stored visitor token is ignored. Without credentials the visitor/teammate surface is used.
     private func base(for conversationId: String) -> String {
-        visitorToken(for: conversationId) == nil ? operatorBase : Self.userBase
+        operatorBase
     }
 
     private func url(_ path: String) -> URL {
@@ -213,7 +226,7 @@ public class ChatResource {
         var headers = HTTPHeaders()
         headers.add(.contentType("application/json"))
 
-        if let conversationId = conversationId, let token = visitorToken(for: conversationId) {
+        if !usesClientCredentials, let conversationId = conversationId, let token = visitorToken(for: conversationId) {
             headers.add(name: Self.visitorTokenHeader, value: token)
         }
         if let apiKey = config.apiKey {

@@ -9,6 +9,10 @@ Breaking: the `Conversation` and `Message` models now match what the platform ac
 - Fix: chat responses decode dates with the SDK's tolerant decoder, so the server's seven-digit fractional seconds no longer fail.
 - Fix: `listConversations`, `getConversation`, `getMessages`, `sendMessage` and `closeConversation` use `/api/v1/agent/conversations` when the client has `clientId` and `clientSecret` (scopes `chat:read` / `chat:write`); `listConversations` answered 403 for an API key before. Teammate access tokens and visitors keep `/api/conversations`. `markAsRead` stays teammate-only.
 - Change: `SendMessageRequest` drops `metadata` (the server has no such field) and gains `replyToMessageId`.
+- Fix: client credentials always use the agent endpoints; a stored visitor token is ignored for such a client (the platform would otherwise answer 401).
+- Known limit: conversations read through the agent endpoints (client credentials) come back with `messageCount` 0, `lastMessage` nil, `isRead` true and `queuePosition` nil, because the platform's agent endpoints do not fill them in yet. They are only populated on the teammate and visitor surfaces until that is fixed server-side.
+- Change: realtime `MessageReceived` events used to be dropped silently because they never decoded; they are now delivered on `messagePublisher`.
+- Change: `Conversation.description` / `debugDescription` redact `visitorToken`; `auth.logout()` clears stored visitor tokens (closing a conversation keeps them). `ErghiConfig.apiKey` is deprecated: the platform does not accept it for chat.
 - Tests: decoding and request-shape tests use responses captured from a local platform stack.
 
 ## 1.2.0 (2026-11-17)

@@ -6,6 +6,9 @@ public class AuthResource {
     private let config: ErghiConfig
     private let session: Session
     
+    /// Called by `logout()` so the client can drop session-bound state (visitor tokens).
+    var onLogout: (() -> Void)?
+
     private(set) var accessToken: String?
     private(set) var refreshToken: String?
     
@@ -59,6 +62,7 @@ public class AuthResource {
         }
         accessToken = nil
         self.refreshToken = nil
+        onLogout?()
     }
 
     /// Confirm a signup with the token from the confirmation email link.

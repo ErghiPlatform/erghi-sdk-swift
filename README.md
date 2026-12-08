@@ -85,7 +85,14 @@ Never put a client secret or a teammate's password in an app that you ship to cu
 
 The `apiKey` option is not used for authentication: it is sent as an `X-API-Key` header that the
 platform ignores, and if set it replaces your access token on the WebSocket. Use a client ID and
-secret, or an access token.
+secret, or an access token. It is deprecated.
+
+Chat: a visitor needs no credentials (the SDK handles the visitor token); operators need client
+credentials (`clientId` + `clientSecret`) with `chat:read` / `chat:write`. The legacy `apiKey` is
+not accepted for chat. When a client has client credentials they take precedence over teammate
+tokens and visitor tokens for every conversation call, so use a separate client for visitor chat.
+`auth.logout()` forgets stored visitor tokens; closing a conversation keeps its token so the
+visitor can still read it.
 
 ### Authentication
 

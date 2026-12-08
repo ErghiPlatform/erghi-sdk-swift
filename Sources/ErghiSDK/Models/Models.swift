@@ -76,9 +76,16 @@ public struct RefreshRequest: Codable {
 
 // MARK: - Conversation
 
-/// A conversation as the platform returns it. `startedAt` / `closedAt` are the server's names for
+/// A conversation as the platform returns it.
+///
+/// `messageCount`, `lastMessage`, `isRead` and `queuePosition` are only populated on the
+/// teammate and visitor surfaces. Conversations read with client credentials (the agent
+/// endpoints) currently come back with `messageCount == 0`, `lastMessage == nil`, `isRead == true`
+/// and `queuePosition == nil` until the platform fix ships; use `getMessages` for those.
+///
+/// `description` and `debugDescription` redact `visitorToken`. `startedAt` / `closedAt` are the server's names for
 /// created / closed; there is no `updatedAt` or unread counter on the wire.
-public struct Conversation: Codable, Equatable, Identifiable {
+public struct Conversation: Codable, Equatable, Identifiable, CustomStringConvertible, CustomDebugStringConvertible {
     public let id: String
     public let workspaceId: String?
     public let widgetId: String
@@ -105,6 +112,12 @@ public struct Conversation: Codable, Equatable, Identifiable {
         public let content: String
         public let timestamp: Date
     }
+
+    public var description: String {
+        "Conversation(id: \(id), status: \(status.rawValue), widgetId: \(widgetId), visitorToken: \(visitorToken == nil ? "nil" : "<redacted>"))"
+    }
+
+    public var debugDescription: String { description }
 
     private enum CodingKeys: String, CodingKey {
         case id, workspaceId, widgetId, visitorId, assignedAgentId, status, channel, startedAt, closedAt

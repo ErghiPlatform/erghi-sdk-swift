@@ -145,4 +145,66 @@ final class ChatLiveContractTests: XCTestCase {
         XCTAssertEqual(body["replyToMessageId"] as? String, "m-0")
         XCTAssertEqual(body["content"] as? String, "hi")
     }
+
+    func testClientCredentialsIgnoreVisitorTokenAndUseAgentPath() async throws {
+        let chat = makeChat(clientId: "cid", clientSecret: "secret") { request in
+            let path = request.url?.path ?? ""
+            if path == "/api/v1/auth/token" { return (200, ["access_token": "m2m", "token_type": "Bearer", "expires_in": 3600]) }
+            if request.httpMethod == "POST" && path == "/api/conversations" { return (200, self.json(LiveFixtures.createConversation)) }
+            return (200, self.json(LiveFixtures.agentMessage))
+        }
+        let created = try await chat.createConversation(widgetId: "w-1")
+        _ = try await chat.sendMessage(conversationId: created.id, request: SendMessageRequest(content: "x"))
+        let last = try XCTUnwrap(Stub.seen.last)
+        XCTAssertEqual(last.request.url?.path, "/api/v1/agent/conversations/\(created.id)/messages")
+        XCTAssertNil(last.request.value(forHTTPHeaderField: "X-Visitor-Token"))
+    }
+
+    func testVisitorRequestsCarryNoAuthorization() async throws {
+        let chat = makeChat { _ in (200, self.json(LiveFixtures.createConversation)) }
+        let created = try await chat.createConversation(widgetId: "w-1")
+        _ = try await chat.getConversation(created.id)
+        for seen in Stub.seen {
+            XCTAssertNil(seen.request.value(forHTTPHeaderField: "Authorization"))
+        }
+    }
+
+    func testIdsArePercentEncoded() async throws {
+        let chat = makeChat { _ in (200, self.json(LiveFixtures.getConversation)) }
+        _ = try await chat.getConversation("a/b c")
+        XCTAssertTrue(Stub.seen.last?.request.url?.absoluteString.hasSuffix("/api/conversations/a%2Fb%20c") ?? false,
+                      Stub.seen.last?.request.url?.absoluteString ?? "")
+    }
+
+    func testConversationDescriptionRedactsVisitorToken() throws {
+        let c = try decode(Conversation.self, LiveFixtures.createConversation)
+        XCTAssertFalse("\(c)".contains("VISITOR-TOKEN-REDACTED"))
+        var dumped = ""
+        dump(c, to: &dumped)
+        XCTAssertFalse(String(reflecting: c).contains("VISITOR-TOKEN-REDACTED"))
+        XCTAssertTrue(c.description.contains("<redacted>"))
+    }
+
+    func testLogoutClearsVisitorTokensButCloseDoesNot() async throws {
+        let config = ErghiConfig(apiURL: URL(string: "https://erghi.test")!)
+        let client = ErghiClient(config: config)
+        client.chat.setVisitorToken("t", for: "c-1")
+        try await client.auth.logout()
+        XCTAssertNil(client.chat.visitorToken(for: "c-1"))
+
+        let chat = makeChat { _ in (200, [:]) }
+        chat.setVisitorToken("t", for: "c-1")
+        try? await chat.closeConversation("c-1")
+        XCTAssertEqual(chat.visitorToken(for: "c-1"), "t")
+    }
+
+    // Shaped like the server's RealtimeMessagePayload: no readAt, no replyToMessageId.
+    func testRealtimePayloadDecodes() throws {
+        let payload = #"{"id":"cae6c63c-cac2-4e6f-b316-c9a066d22209","conversationId":"a4f415c6-5131-4b3f-b3d3-5b5932ec3874","sender":"ai","senderId":null,"content":"Hi","type":"Text","createdAt":"2026-12-08T14:50:09.4310826Z","isAI":true,"aiModel":"m","sources":[{"title":"x"}],"attachments":null,"source":null,"actions":null,"replyOrigin":"ErghiAi","replyEngineName":null,"products":null}"#
+        let m = try decode(Message.self, payload)
+        XCTAssertEqual(m.sender, .ai)
+        XCTAssertTrue(m.isAI)
+        XCTAssertNil(m.readAt)
+        XCTAssertNil(m.replyToMessageId)
+    }
 }
