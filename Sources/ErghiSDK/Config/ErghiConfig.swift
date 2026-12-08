@@ -8,7 +8,9 @@ public struct ErghiConfig: Sendable {
     /// WebSocket URL (optional, will be derived from apiURL if not provided)
     public let wsURL: URL?
     
-    /// API Key (optional, can use JWT instead)
+    /// Deprecated: the platform does not accept `X-API-Key` for chat or the agent endpoints.
+    /// Use `clientId` + `clientSecret` (workspace API key credentials) or a teammate's token.
+    @available(*, deprecated, message: "Not accepted by the platform; use clientId and clientSecret")
     public let apiKey: String?
     
     /// Client ID for M2M authentication
