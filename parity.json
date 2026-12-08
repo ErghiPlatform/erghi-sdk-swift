@@ -6,7 +6,7 @@
   "tier_reason": "Real independent client, no wrapper alternative for native Apple platforms. Unlike react/angular (see erghi-sdks' PARITY.md for that decision), this SDK is not redundant with anything and stays actively invested.",
   "canonical_matrix": "https://github.com/ErghiPlatform/erghi-sdks/blob/main/PARITY.md",
   "sync_note": "This file is the SOURCE of truth for Swift's capability surface. erghi-sdks (the canonical multi-language SDK repo) keeps a manually-synced REFERENCE COPY at docs/parity/swift.json for its generated PARITY.md matrix, because SPM requires Package.swift at repo root and this SDK can't live inside that monorepo. Whoever edits this file's capabilities should also update erghi-sdks/docs/parity/swift.json in a follow-up PR there (or note it in this PR's description so a human does) -- there is no CI link between the two repos yet.",
-  "last_verified_against_api": "2026-10-12",
+  "last_verified_against_api": "2026-12-08",
   "last_verified_by": "contract audit: every SDK path diffed against server routes + gateway map, plus per-SDK wire tests",
   "verification_method": "Read Sources/ErghiSDK/Resources/*.swift and ErghiClient.swift directly against erghi-conversation-api controllers.",
   "capabilities": {
@@ -28,7 +28,7 @@
       "get_messages": true,
       "mark_read": true,
       "typing_indicator": false,
-      "evidence": "Sources/ErghiSDK/Resources/ChatResource.swift -- get/list/create/close/getMessages/sendMessage/markAsRead (POST); Tests/ErghiSDKTests/ChatContractTests.swift. Typing is on ErghiClient (hub)."
+      "evidence": "Sources/ErghiSDK/Resources/ChatResource.swift -- get/list/create/close/getMessages/sendMessage/markAsRead (POST); Tests/ErghiSDKTests/ChatContractTests.swift and ChatLiveContractTests.swift (responses captured from a live stack; visitor token; agent endpoints for client credentials). Typing is on ErghiClient (hub)."
     },
     "widgets": {
       "create": false,

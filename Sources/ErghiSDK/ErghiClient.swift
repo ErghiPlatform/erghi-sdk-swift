@@ -379,10 +379,7 @@ extension ErghiClient: WebSocketDelegate {
             return
         }
 
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
-
-        if let message = try? decoder.decode(Message.self, from: messageJson) {
+        if let message = try? WorkspaceHTTP.decoder.decode(Message.self, from: messageJson) {
             messageSubject.send(message)
         }
     }

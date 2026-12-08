@@ -28,7 +28,7 @@ for how this compares to javascript/python/dotnet/flutter/react/angular/widget.
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/ErghiPlatform/erghi-sdk-swift.git", from: "1.2.0")
+    .package(url: "https://github.com/ErghiPlatform/erghi-sdk-swift.git", from: "2.0.0")
 ]
 ```
 
@@ -118,26 +118,37 @@ try await client.auth.logout()
 ### Chat Operations
 
 ```swift
-// Create conversation
+// Visitor (no credentials): create a conversation. The SDK keeps the per-conversation
+// visitor token from the response and sends it as X-Visitor-Token on later calls for it.
 let conversation = try await client.chat.createConversation(
     widgetId: "your-widget-id",
     metadata: ["page": AnyCodable("/products")]
 )
+print(conversation.status)   // .open; unknown future statuses decode as .unknown("...")
 
-// Get messages
+// Send a message and read the history
+let message = try await client.chat.sendMessage(
+    conversationId: conversation.id,
+    request: SendMessageRequest(content: "Hello!")
+)
 let messages = try await client.chat.getMessages(
     conversationId: conversation.id,
     page: 1,
     limit: 50
 )
+// message.sender is .visitor / .agent / .ai; message.senderId is nil unless a teammate wrote it.
 
-// Send message
-let message = try await client.chat.sendMessage(
-    conversationId: conversation.id,
-    request: SendMessageRequest(content: "Hello!")
-)
+// Restore a conversation after an app restart (keep the token in the Keychain, never log it)
+client.chat.setVisitorToken(savedToken, for: conversation.id)
 
-// Mark as read
+// Operator (server-side, client credentials with chat:read / chat:write): list, reply, close.
+// These go to /api/v1/agent/conversations, the surface open to workspace API keys.
+//   let ops = ErghiClient(config: ErghiConfig(apiURL: url, clientId: id, clientSecret: secret))
+//   let page = try await ops.chat.listConversations(limit: 20)
+//   try await ops.chat.closeConversation(conversation.id)
+// With a signed-in teammate's access token the same calls use /api/conversations.
+
+// Mark as read (teammate access token; API keys get 403)
 try await client.chat.markAsRead(conversationId: conversation.id)
 ```
 
@@ -230,14 +241,14 @@ struct MessageRow: View {
     
     var body: some View {
         HStack {
-            if message.senderType == .user {
+            if message.sender == .visitor {
                 Spacer()
             }
             
             VStack(alignment: .leading) {
                 Text(message.content)
                     .padding()
-                    .background(message.senderType == .user ? Color.blue : Color.gray)
+                    .background(message.sender == .visitor ? Color.blue : Color.gray)
                     .foregroundColor(.white)
                     .cornerRadius(16)
                 
@@ -246,7 +257,7 @@ struct MessageRow: View {
                     .foregroundColor(.secondary)
             }
             
-            if message.senderType != .user {
+            if message.sender != .visitor {
                 Spacer()
             }
         }
