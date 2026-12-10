@@ -124,10 +124,9 @@ public class AuthResource {
         }
         if (200..<300).contains(status) { return data }
 
-        // GoTrue reports errors as `msg` / `error_description`.
-        let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
-        let message = ["msg", "error_description", "message", "error"]
-            .compactMap { json[$0] as? String }.first ?? "HTTP \(status)"
+        // The envelope, GoTrue's `msg` / `error_description` and an empty body are all read here.
+        let message = ErghiAPIError(statusCode: status, data: data, headers: response.response?.allHeaderFields ?? [:],
+                                    fallbackMessage: nil).message
         switch status {
         case 400, 422: throw ErghiError.validationError(message)
         case 404: throw ErghiError.notFound(message)

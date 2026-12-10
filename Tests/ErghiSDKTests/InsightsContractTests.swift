@@ -121,7 +121,8 @@ final class InsightsContractTests: XCTestCase {
             _ = try await insights.summary(InsightFilter(sentiment: "angry"))
             XCTFail("expected an error")
         } catch {
-            XCTAssertNotNil(error)
+            XCTAssertEqual(error.erghiAPIError?.code, "invalid_filter")
+            XCTAssertEqual(error.erghiAPIError?.statusCode, 400)
         }
     }
 }

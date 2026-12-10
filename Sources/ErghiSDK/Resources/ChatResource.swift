@@ -72,7 +72,7 @@ public class ChatResource {
             method: .get,
             headers: headers(for: id)
         )
-        .validate()
+        .validateErghi()
         .serializingDecodable(Conversation.self, decoder: WorkspaceHTTP.decoder)
         .value
     }
@@ -96,7 +96,7 @@ public class ChatResource {
             encoding: URLEncoding.queryString,
             headers: headers(for: nil)
         )
-        .validate()
+        .validateErghi()
         .serializingDecodable(PaginatedResponse<Conversation>.self, decoder: WorkspaceHTTP.decoder)
         .value
     }
@@ -109,7 +109,7 @@ public class ChatResource {
             method: .post,
             headers: headers(for: nil)
         )
-        .validate()
+        .validateErghi()
         .serializingData(emptyResponseCodes: [200, 204])
         .value
     }
@@ -137,7 +137,7 @@ public class ChatResource {
             encoding: JSONEncoding.default,
             headers: headers(for: nil)
         )
-        .validate()
+        .validateErghi()
         .serializingDecodable(Conversation.self, decoder: WorkspaceHTTP.decoder)
         .value
         if let token = conversation.visitorToken, !token.isEmpty {
@@ -164,7 +164,7 @@ public class ChatResource {
             parameters: parameters,
             headers: headers(for: conversationId)
         )
-        .validate()
+        .validateErghi()
         .serializingDecodable(PaginatedResponse<Message>.self, decoder: WorkspaceHTTP.decoder)
         .value
     }
@@ -182,7 +182,7 @@ public class ChatResource {
             encoder: JSONParameterEncoder.default,
             headers: headers(for: conversationId)
         )
-        .validate()
+        .validateErghi()
         .serializingDecodable(Message.self, decoder: WorkspaceHTTP.decoder)
         .value
     }
@@ -194,7 +194,7 @@ public class ChatResource {
             method: .post,
             headers: headers(for: nil)
         )
-        .validate()
+        .validateErghi()
         .serializingData(emptyResponseCodes: [200, 204])
         .value
     }

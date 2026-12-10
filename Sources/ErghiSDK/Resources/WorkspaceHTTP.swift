@@ -41,7 +41,7 @@ final class WorkspaceHTTP {
             url(path), method: method, parameters: query.isEmpty ? nil : query,
             encoding: URLEncoding.queryString, headers: headers
         )
-        .validate()
+        .validateErghi()
         .serializingDecodable(T.self, decoder: Self.decoder)
         .value
     }
@@ -53,7 +53,7 @@ final class WorkspaceHTTP {
             url(path), method: method, parameters: body,
             encoder: JSONParameterEncoder.default, headers: headers
         )
-        .validate()
+        .validateErghi()
         .serializingDecodable(T.self, decoder: Self.decoder)
         .value
     }
@@ -61,7 +61,7 @@ final class WorkspaceHTTP {
     /// For calls that return no body (204).
     func sendVoid(_ method: HTTPMethod, _ path: String) async throws {
         _ = try await session.request(url(path), method: method, headers: headers)
-            .validate()
+            .validateErghi()
             .serializingData()
             .value
     }
