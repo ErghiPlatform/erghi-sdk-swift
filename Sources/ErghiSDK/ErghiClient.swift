@@ -113,7 +113,7 @@ public class ErghiClient {
             parameters: ["negotiateVersion": 1],
             encoding: URLEncoding(destination: .queryString)
         )
-        .validate()
+        .validateErghi()
         .serializingDecodable(NegotiateResponse.self)
         .value
 
@@ -235,7 +235,7 @@ public class ErghiClient {
         )
 
         let response = try await request
-            .validate()
+            .validateErghi()
             .serializingDecodable(IdentityResponse.self)
             .value
 

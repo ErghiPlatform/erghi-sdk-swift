@@ -1,3 +1,12 @@
+## 2.1.0 (2026-12-11)
+
+Reads the platform's error envelope. Mostly additive; the one behaviour change is the `AFError` reason on a failed resource call (see the first Change below).
+
+- New: `ErghiAPIError` (status, `code`, `message`, field `errors`, `retryAfter`, `extras`) carries every HTTP failure of a resource call. It arrives inside Alamofire's `AFError`; read it with `error.erghiAPIError`. Read the envelope `{ error, message, code, errors?, ...extras }`, the older shapes (`{ error: "<code>", message }`, ProblemDetails, GoTrue, upper-case billing codes), an empty or non-JSON body (status default code), and the OAuth token shape (`error` is the OAuth code, `error_description` the message).
+- New: `ErghiErrorCodes`, generated from the platform's `ApiErrorCodes.cs` (`scripts/generate-error-codes.mjs` in erghi-sdks).
+- Change: resource calls use a custom status validator, so a failed call is `AFError.responseValidationFailed(.customValidationFailed)` rather than `.unacceptableStatusCode`. Code matching the old reason must switch to `error.erghiAPIError?.statusCode`.
+- Change: `auth.*` failures keep their `ErghiError` cases, now with the envelope's sentence (and a message for an empty 401/403/404 body).
+
 ## 2.0.0 (2026-12-08)
 
 Breaking: the `Conversation` and `Message` models now match what the platform actually sends. Before this release neither could be decoded from a live response, so `createConversation`, `getConversation`, `getMessages`, `sendMessage` and `listConversations` always threw a `DecodingError`; callers have nothing working to preserve, but code that names the old fields must change.

@@ -132,7 +132,7 @@ public class InsightsResource {
             encoding: URLEncoding.queryString,
             headers: headers
         )
-        .validate()
+        .validateErghi()
         .serializingDecodable(InsightSummary.self, decoder: Self.decoder)
         .value
     }
@@ -151,7 +151,7 @@ public class InsightsResource {
             encoding: URLEncoding.queryString,
             headers: headers
         )
-        .validate()
+        .validateErghi()
         .serializingDecodable(InsightPage.self, decoder: Self.decoder)
         .value
     }
@@ -167,7 +167,7 @@ public class InsightsResource {
             encoding: URLEncoding.queryString,
             headers: headers
         )
-        .validate()
+        .validateErghi()
         .serializingData()
         .value
     }
