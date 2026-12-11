@@ -1,6 +1,6 @@
-## Unreleased
+## 2.1.0 (2026-12-11)
 
-Additive: reads the platform's error envelope. No version bump here; the maintainer picks the number.
+Reads the platform's error envelope. Mostly additive; the one behaviour change is the `AFError` reason on a failed resource call (see the first Change below).
 
 - New: `ErghiAPIError` (status, `code`, `message`, field `errors`, `retryAfter`, `extras`) carries every HTTP failure of a resource call. It arrives inside Alamofire's `AFError`; read it with `error.erghiAPIError`. Read the envelope `{ error, message, code, errors?, ...extras }`, the older shapes (`{ error: "<code>", message }`, ProblemDetails, GoTrue, upper-case billing codes), an empty or non-JSON body (status default code), and the OAuth token shape (`error` is the OAuth code, `error_description` the message).
 - New: `ErghiErrorCodes`, generated from the platform's `ApiErrorCodes.cs` (`scripts/generate-error-codes.mjs` in erghi-sdks).
